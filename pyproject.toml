@@ -22,9 +22,6 @@ dependencies = [
     "quri-parts-openfermion>=0.23.0,<0.24",
     "quri-parts-oqtopus>=1.1.5,<2",
     "quri-parts==0.24.1",
-    # 0.1 and 0.2 differ in how the precision-specific backend module is reached;
-    # quri_parts_scaluq handles both. The upper bound stays because 0.x makes no
-    # compatibility promise and 0.2 already moved the API around once.
     "scaluq==0.2.0",
 ]
 
