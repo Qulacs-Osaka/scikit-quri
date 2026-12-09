@@ -227,10 +227,9 @@ def convert_parametric_gate(
 
 def _new_scaluq_circuit() -> "ScaluqCircuit":
     """Create an empty scaluq circuit.
-    
     ``Circuit()``argument-less and derives the width from the state it is applied to.
     """
-    circuit: "ScaluqCircuit"  = _backend.Circuit()
+    circuit: "ScaluqCircuit" = _backend.Circuit()
     return circuit
 
 
