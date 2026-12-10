@@ -18,7 +18,7 @@ from numpy.typing import ArrayLike
 from typing_extensions import assert_never
 
 if TYPE_CHECKING:
-    from scaluq.default.f64 import Circuit as ScaluqCircuit
+    from scaluq import Circuit as ScaluqCircuit
 from quri_parts.circuit import (
     ImmutableLinearMappedParametricQuantumCircuit,
     ImmutableParametricQuantumCircuit,
@@ -225,21 +225,16 @@ def convert_parametric_gate(
     )
 
 
-def _new_scaluq_circuit(n_qubits: int) -> "ScaluqCircuit":
+def _new_scaluq_circuit() -> "ScaluqCircuit":
     """Create an empty scaluq circuit.
-
-    scaluq 0.1 takes the qubit count in the constructor; 0.2 makes ``Circuit()``
-    argument-less and derives the width from the state it is applied to.
+    ``Circuit()``argument-less and derives the width from the state it is applied to.
     """
-    try:
-        circuit: "ScaluqCircuit" = _backend.Circuit(n_qubits)
-    except TypeError:
-        circuit = _backend.Circuit()
+    circuit: "ScaluqCircuit" = _backend.Circuit()
     return circuit
 
 
 def convert_circuit(circuit: ImmutableQuantumCircuit) -> _backend.Circuit:
-    scaluq_circuit = _new_scaluq_circuit(circuit.qubit_count)
+    scaluq_circuit = _new_scaluq_circuit()
 
     for gate in circuit.gates:
         scaluq_circuit.add_gate(convert_gate(gate))
@@ -299,7 +294,7 @@ def convert_parametric_circuit(
     else:
         raise ValueError(f"Unsupported parametric circuit type: {type(circuit)}")
 
-    scaluq_circuit = _new_scaluq_circuit(circuit.qubit_count)
+    scaluq_circuit = _new_scaluq_circuit()
     param_count = 0
     for gate, _ in param_circuit._gates:
         if is_parametric_gate_name(gate.name):
