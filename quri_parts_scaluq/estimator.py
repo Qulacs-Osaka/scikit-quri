@@ -27,7 +27,7 @@ from quri_parts.core.operator import zero
 from quri_parts.core.state import ParametricQuantumStateVector, QuantumStateVector
 
 if TYPE_CHECKING:
-    from scaluq.default.f64 import StateVectorBatched
+    from scaluq import StateVectorBatched
 
 from . import cast_to_list, _backend, scaluqStateT, scaluqParametricStateT, scaluqAnyStateT
 from .circuit import convert_circuit, convert_parametric_circuit
