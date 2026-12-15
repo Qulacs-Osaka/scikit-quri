@@ -44,22 +44,23 @@ def cast_to_list(int_sequence: Union[Sequence[Numerics], ArrayLike]) -> list[Num
     return cast(list[Numerics], int_sequence)
 
 
-# Select precision from environment variable
-_precision = os.environ.get("SCALUQ_PRECISION", "f64").lower()
-
-if _precision != "f64":
-    raise ImportError(
-        "Only 'f64' precision is supported by scaluq >= 0.2.0 in scikit-quri. "
-        f"Got '{_precision}' from SCALUQ_PRECISION. "
-        "Please unset SCALUQ_PRECISION or set it to 'f64'."
-    )
-
-# scaluq 0.2.0
+# scaluq >= 0.2.0
 _module_name = "scaluq"
 try:
     _backend: Any = importlib.import_module(_module_name)
 except ModuleNotFoundError as e:
     raise ImportError("Failed to import scaluq. Please install scaluq==0.2.0.") from e
+
+# Select precision from environment variable
+_precision = os.environ.get("SCALUQ_PRECISION", "f64").lower()
+if _backend.precision_available(_precision) is False:
+    precisions = ["f64", "f32", "f16", "bf16"]
+    available_precisions = [
+        precision if _backend.precision_available(precision) else None for precision in precisions
+    ]
+    raise ImportError(
+        f"Please unset SCALUQ_PRECISION or set it to {available_precisions} precision."
+    )
 
 
 def get_scaluq_accuracy() -> str:

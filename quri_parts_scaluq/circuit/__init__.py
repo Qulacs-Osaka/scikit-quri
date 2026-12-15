@@ -44,10 +44,10 @@ from quri_parts.circuit.gate_names import (
     is_unitary_matrix_gate_name,
 )
 
-from .. import cast_to_list, _backend
+from .. import cast_to_list, _backend, _precision
 
 
-_single_qubit_gate_scaluq: Mapping[SingleQubitGateNameType, Callable[[int], _backend.Gate]] = {
+_single_qubit_gate_scaluq: Mapping[SingleQubitGateNameType, Callable[..., _backend.Gate]] = {
     gate_names.Identity: _backend.gate.I,
     gate_names.X: _backend.gate.X,
     gate_names.Y: _backend.gate.Y,
@@ -67,26 +67,26 @@ _single_qubit_gate_scaluq: Mapping[SingleQubitGateNameType, Callable[[int], _bac
 def _u1_gate_scaluq(gate: QuantumGate) -> _backend.Gate:
     return cast(
         _backend.Gate,
-        _backend.gate.U1(*gate.target_indices, *gate.params),
+        _backend.gate.U1(*gate.target_indices, *gate.params, precision=_precision),
     )
 
 
 def _u2_gate_scaluq(gate: QuantumGate) -> _backend.Gate:
     return cast(
         _backend.Gate,
-        _backend.gate.U2(*gate.target_indices, *gate.params),
+        _backend.gate.U2(*gate.target_indices, *gate.params, precision=_precision),
     )
 
 
 def _u3_gate_scaluq(gate: QuantumGate) -> _backend.Gate:
     return cast(
         _backend.Gate,
-        _backend.gate.U3(*gate.target_indices, *gate.params),
+        _backend.gate.U3(*gate.target_indices, *gate.params, precision=_precision),
     )
 
 
 _single_qubit_reverse_rotation_gate_scaluq: Mapping[
-    SingleQubitGateNameType, Callable[[int, float], _backend.Gate]
+    SingleQubitGateNameType, Callable[..., _backend.Gate]
 ] = {
     gate_names.RX: _backend.gate.RX,
     gate_names.RY: _backend.gate.RY,
@@ -94,31 +94,27 @@ _single_qubit_reverse_rotation_gate_scaluq: Mapping[
 }
 
 
-_two_qubit_gate_scaluq: Mapping[TwoQubitGateNameType, Callable[[int, int], _backend.Gate]] = {
+_two_qubit_gate_scaluq: Mapping[TwoQubitGateNameType, Callable[..., _backend.Gate]] = {
     gate_names.CNOT: _backend.gate.CX,
     gate_names.CZ: _backend.gate.CZ,
     gate_names.SWAP: _backend.gate.Swap,
 }
 
 
-_three_qubit_gate_scaluq: Mapping[
-    ThreeQubitGateNameType, Callable[[int, int, int], _backend.Gate]
-] = {
+_three_qubit_gate_scaluq: Mapping[ThreeQubitGateNameType, Callable[..., _backend.Gate]] = {
     gate_names.TOFFOLI: _backend.gate.Toffoli,
 }
 
 
 _multi_pauli_gate_scaluq: Mapping[
     MultiQubitGateNameType,
-    Callable[[_backend.PauliOperator], _backend.Gate],
+    Callable[..., _backend.Gate],
 ] = {
     gate_names.Pauli: _backend.gate.Pauli,
 }
 
 
-_multi_pauli_rotation_gate_scaluq: Mapping[
-    MultiQubitGateNameType, Callable[[_backend.PauliOperator, float], _backend.Gate]
-] = {
+_multi_pauli_rotation_gate_scaluq: Mapping[MultiQubitGateNameType, Callable[..., _backend.Gate]] = {
     gate_names.PauliRotation: _backend.gate.PauliRotation,
 }
 
@@ -138,7 +134,7 @@ def dense_matrix_gate_scaluq(
     if isinstance(targets, int):
         targets = [targets]
     unitary_matrix = np.array(unitary_matrix, dtype=np.complex64)
-    return _backend.gate.DenseMatrix(targets, unitary_matrix)
+    return _backend.gate.DenseMatrix(targets, unitary_matrix, precision=_precision)
 
 
 def convert_gate(
@@ -149,7 +145,9 @@ def convert_gate(
 
     if is_single_qubit_gate_name(gate.name):
         if gate.name in _single_qubit_gate_scaluq:
-            return _single_qubit_gate_scaluq[gate.name](*gate.target_indices, *gate.params)
+            return _single_qubit_gate_scaluq[gate.name](
+                *gate.target_indices, *gate.params, precision=_precision
+            )
         elif gate.name == gate_names.U1:
             return _u1_gate_scaluq(gate)
         elif gate.name == gate_names.U2:
@@ -158,7 +156,7 @@ def convert_gate(
             return _u3_gate_scaluq(gate)
         elif gate.name in _single_qubit_reverse_rotation_gate_scaluq:
             return _single_qubit_reverse_rotation_gate_scaluq[gate.name](
-                *gate.target_indices, *gate.params
+                *gate.target_indices, *gate.params, precision=_precision
             )
         else:
             raise ValueError(
@@ -169,21 +167,25 @@ def convert_gate(
     elif is_two_qubit_gate_name(gate.name):
         if gate.name not in _two_qubit_gate_scaluq:
             raise ValueError(f"Unsupported gate {gate.name!r}: no scaluq conversion (two-qubit)")
-        return _two_qubit_gate_scaluq[gate.name](*gate.control_indices, *gate.target_indices)
+        return _two_qubit_gate_scaluq[gate.name](
+            *gate.control_indices, *gate.target_indices, precision=_precision
+        )
     elif is_three_qubit_gate_name(gate.name):
         if gate.name not in _three_qubit_gate_scaluq:
             raise ValueError(f"Unsupported gate {gate.name!r}: no scaluq conversion (three-qubit)")
-        return _three_qubit_gate_scaluq[gate.name](*gate.control_indices, *gate.target_indices)
+        return _three_qubit_gate_scaluq[gate.name](
+            *gate.control_indices, *gate.target_indices, precision=_precision
+        )
     elif is_multi_qubit_gate_name(gate.name):
         target_indices = cast_to_list(gate.target_indices)
         pauli_ids = cast_to_list(gate.pauli_ids)
         if gate.name in _multi_pauli_gate_scaluq:
-            pauli = _backend.PauliOperator(target_indices, pauli_ids)
-            return _multi_pauli_gate_scaluq[gate.name](pauli)
+            pauli = _backend.PauliOperator(target_indices, pauli_ids, precision=_precision)
+            return _multi_pauli_gate_scaluq[gate.name](pauli, precision=_precision)
         elif gate.name in _multi_pauli_rotation_gate_scaluq:
-            pauli = _backend.PauliOperator(target_indices, pauli_ids)
+            pauli = _backend.PauliOperator(target_indices, pauli_ids, precision=_precision)
             angle = gate.params[0]
-            return _multi_pauli_rotation_gate_scaluq[gate.name](pauli, angle)
+            return _multi_pauli_rotation_gate_scaluq[gate.name](pauli, angle, precision=_precision)
         else:
             raise ValueError(
                 f"Unsupported gate {gate.name!r}: quri-parts knows this gate but the "
@@ -212,13 +214,13 @@ def convert_parametric_gate(
         factory = cast(
             Callable[..., "_backend.Gate"], _single_param_gate_scaluq[cast(Any, gate.name)]
         )
-        return factory(*gate.target_indices, 1.0)
+        return factory(*gate.target_indices, 1.0, precision=_precision)
 
     elif gate.name == gate_names.ParametricPauliRotation:
         target_indices = cast_to_list(gate.target_indices)
         pauli_ids = cast_to_list(gate.pauli_ids)
-        pauli = _backend.PauliOperator(target_indices, pauli_ids)
-        return _backend.gate.ParamPauliRotation(pauli)
+        pauli = _backend.PauliOperator(target_indices, pauli_ids, precision=_precision)
+        return _backend.gate.ParamPauliRotation(pauli, precision=_precision)
     raise ValueError(
         f"Unsupported parametric gate {gate.name!r}: no scaluq conversion. This used to "
         "be a bare assertion, which python -O removes entirely."
@@ -229,7 +231,7 @@ def _new_scaluq_circuit() -> "ScaluqCircuit":
     """Create an empty scaluq circuit.
     ``Circuit()``argument-less and derives the width from the state it is applied to.
     """
-    circuit: "ScaluqCircuit" = _backend.Circuit()
+    circuit: "ScaluqCircuit" = _backend.Circuit(precision=_precision)
     return circuit
 
 
@@ -300,15 +302,18 @@ def convert_parametric_circuit(
         if is_parametric_gate_name(gate.name):
             if gate.name == gate_names.ParametricRX:
                 scaluq_circuit.add_param_gate(
-                    _backend.gate.ParamRX(*gate.target_indices), str(param_count)
+                    _backend.gate.ParamRX(*gate.target_indices, precision=_precision),
+                    str(param_count),
                 )
             elif gate.name == gate_names.ParametricRY:
                 scaluq_circuit.add_param_gate(
-                    _backend.gate.ParamRY(*gate.target_indices), str(param_count)
+                    _backend.gate.ParamRY(*gate.target_indices, precision=_precision),
+                    str(param_count),
                 )
             elif gate.name == gate_names.ParametricRZ:
                 scaluq_circuit.add_param_gate(
-                    _backend.gate.ParamRZ(*gate.target_indices), str(param_count)
+                    _backend.gate.ParamRZ(*gate.target_indices, precision=_precision),
+                    str(param_count),
                 )
             # TODO: Confirm ParametricPauliRotation spec and add tests
             elif gate.name == gate_names.ParametricPauliRotation:
@@ -316,7 +321,8 @@ def convert_parametric_circuit(
                 pauli_ids = cast_to_list(gate.pauli_ids)
                 scaluq_circuit.add_param_gate(
                     _backend.gate.ParamPauliRotation(
-                        _backend.PauliOperator(target_indices, pauli_ids)
+                        _backend.PauliOperator(target_indices, pauli_ids, precision=_precision),
+                        precision=_precision,
                     ),
                     str(param_count),
                 )

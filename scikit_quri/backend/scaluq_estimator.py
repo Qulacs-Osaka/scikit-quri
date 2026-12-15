@@ -6,7 +6,6 @@ from quri_parts.circuit import ParametricQuantumCircuitProtocol
 from quri_parts.core.estimator import Estimatable
 from quri_parts.qulacs.estimator import create_qulacs_vector_concurrent_estimator
 
-from quri_parts_scaluq import _backend
 from quri_parts_scaluq.estimator import estimate as scaluq_estimate
 from quri_parts_scaluq.estimator import estimate_numerical_gradient as scaluq_grad
 
@@ -36,9 +35,7 @@ class ScaluqEstimator(BatchedSimEstimator, ExactStatevectorEstimator):
         circuit: ParametricQuantumCircuitProtocol,
         params: NDArray[np.float64],
     ) -> list[list[float]]:
-        state = _backend.StateVectorBatched(len(params), circuit.qubit_count)
-        state.set_zero_state()
-        return scaluq_estimate(state, circuit, operators, params)
+        return scaluq_estimate(circuit, operators, params)
 
     def estimate_grad_batched(
         self,
