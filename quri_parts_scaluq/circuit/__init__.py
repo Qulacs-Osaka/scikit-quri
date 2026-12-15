@@ -133,7 +133,9 @@ def dense_matrix_gate_scaluq(
 ) -> _backend.Gate:
     if isinstance(targets, int):
         targets = [targets]
-    unitary_matrix = np.array(unitary_matrix, dtype=np.complex64)
+
+    dtype = np.complex64 if _precision == "f32" else np.complex128
+    unitary_matrix = np.array(unitary_matrix, dtype=dtype)
     return _backend.gate.DenseMatrix(targets, unitary_matrix, precision=_precision)
 
 
