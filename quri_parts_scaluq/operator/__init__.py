@@ -13,12 +13,12 @@ from typing import Union
 
 from quri_parts.core.operator import Operator, PauliLabel, pauli_name
 
-from .. import _backend
+from .. import _backend, _precision
 
 
 def _scaluq_pauli(pauli_label: PauliLabel, coef: complex) -> _backend.PauliOperator:
     s = " ".join(f"{pauli_name(p)} {i}" for i, p in pauli_label)
-    sq_pauli_op = _backend.PauliOperator(s, coef=coef)
+    sq_pauli_op = _backend.PauliOperator(s, coef=coef, precision=_precision)
     return sq_pauli_op
 
 
@@ -29,14 +29,4 @@ def convert_operator(operator: Union[Operator, PauliLabel], n_qubits: int) -> _b
     else:
         paulis = [(operator, 1.0)]
     terms = [_scaluq_pauli(pauli, coef) for pauli, coef in paulis]
-
-    # scaluq 0.1: Operator(n_qubits), then add_operator() per term.
-    # scaluq 0.2: add_operator is gone and the int overload of the constructor means
-    # the number of *terms*, not qubits — so the 0.1 call still runs and silently
-    # builds the wrong operator. Prefer the sequence overload, which is unambiguous.
-    if hasattr(_backend.Operator, "add_operator"):
-        op = _backend.Operator(n_qubits)
-        for term in terms:
-            op.add_operator(term)
-        return op
-    return _backend.Operator(terms)
+    return _backend.Operator(terms, precision=_precision)

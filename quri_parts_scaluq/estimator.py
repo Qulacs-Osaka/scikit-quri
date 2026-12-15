@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Dict, TYPE_CHECKING, Callable, NamedTuple
+from typing import Dict, Callable, NamedTuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -26,10 +26,14 @@ from quri_parts.core.estimator import (
 from quri_parts.core.operator import zero
 from quri_parts.core.state import ParametricQuantumStateVector, QuantumStateVector
 
-if TYPE_CHECKING:
-    from scaluq import StateVectorBatched
-
-from . import cast_to_list, _backend, scaluqStateT, scaluqParametricStateT, scaluqAnyStateT
+from . import (
+    cast_to_list,
+    _backend,
+    scaluqStateT,
+    scaluqParametricStateT,
+    scaluqAnyStateT,
+    _precision,
+)
 from .circuit import convert_circuit, convert_parametric_circuit
 from .operator import convert_operator
 
@@ -40,7 +44,7 @@ class _Estimate(NamedTuple):
 
 
 def _create_scaluq_initial_state(state: scaluqAnyStateT) -> _backend.StateVector:
-    sq_state = _backend.StateVector(state.qubit_count)
+    sq_state = _backend.StateVector(state.qubit_count, precision=_precision)
     if isinstance(state, (QuantumStateVector, ParametricQuantumStateVector)):
         sq_state.load(cast_to_list(state.vector))
     return sq_state
@@ -105,7 +109,7 @@ def _create_scaluq_initial_state_batched(
     state: scaluqAnyStateT,
     batch_num: int,
 ) -> _backend.StateVectorBatched:
-    sq_state = _backend.StateVectorBatched(batch_num, state.qubit_count)
+    sq_state = _backend.StateVectorBatched(batch_num, state.qubit_count, precision=_precision)
 
     if isinstance(state, (QuantumStateVector, ParametricQuantumStateVector)):
         single_state_list = cast_to_list(state.vector)
@@ -158,7 +162,6 @@ def _batched_param_mapper(
 
 
 def estimate(
-    state: StateVectorBatched,
     circuit: ParametricQuantumCircuitProtocol,
     operators: Sequence[Estimatable],
     params: NDArray[np.float64],
@@ -166,7 +169,6 @@ def estimate(
     """Batched estimation of expectation values.
 
     Args:
-        state: StateVectorBatched, will be modified in-place.
         circuit: ParametricQuantumCircuitProtocol to convert and apply.
         operators: Sequence of operators to measure.
         params: Batched parameters, shape (n_samples, n_params).
@@ -175,6 +177,8 @@ def estimate(
         List of shape (n_operators, n_samples) containing real expectation values.
     """
     n_qubits = circuit.qubit_count
+    state = _backend.StateVectorBatched(len(params), n_qubits, precision=_precision)
+    state.set_zero_state()
     scaluq_circuit, param_mapper = convert_parametric_circuit(circuit)
     batched_params = _batched_param_mapper(param_mapper, params)
 
@@ -218,7 +222,7 @@ def estimate_numerical_gradient(
     scaluq_circuit, param_mapper = convert_parametric_circuit(circuit)
     batched_params = _batched_param_mapper(param_mapper, shifted_params)
 
-    state = _backend.StateVectorBatched(total_batch, n_qubits)
+    state = _backend.StateVectorBatched(total_batch, n_qubits, precision=_precision)
     state.set_zero_state()
     scaluq_circuit.update_quantum_state(state, batched_params)
 

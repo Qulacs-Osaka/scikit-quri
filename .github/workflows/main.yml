@@ -66,9 +66,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        precision: ["f64", "f32"]
         scaluq-version: ["0.2.0"]
         sklearn-version: ["1.7.2", "1.9.0"]
     runs-on: ubuntu-latest
+    env:
+      SCALUQ_PRECISION: ${{ matrix.precision }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
